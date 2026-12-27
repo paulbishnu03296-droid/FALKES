@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FALKES AI</title>
+<style>
+  body {
+    margin: 0; background: #000; color: #fff;
+    font-family: sans-serif; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh;
+  }
+  canvas { position: absolute; top: 0; left: 0; z-index: 1; }
+  .ui-panel {
+    position: fixed; bottom: 20px; z-index: 10;
+    background: rgba(15, 15, 25, 0.85); border: 1px solid #444;
+    padding: 15px; border-radius: 15px; width: 90%; max-width: 400px;
+    text-align: center; backdrop-filter: blur(8px);
+  }
+  .colors { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 10px 0; }
+  .color-dot {
+    width: 24px; height: 24px; border-radius: 50%; cursor: pointer;
+    border: 2px solid #fff; box-shadow: 0 0 8px currentColor;
+  }
+  .controls { display: flex; gap: 10px; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
+  button, input {
+    background: #1a1a2e; color: #fff; border: 1px solid #00f0ff;
+    padding: 8px 12px; border-radius: 8px; font-size: 14px;
+  }
+  button.active { background: #00f0ff; color: #000; font-weight: bold; }
+  #status { position: fixed; top: 30px; z-index: 10; font-size: 18px; letter-spacing: 2px; text-shadow: 0 0 10px #fff; }
+</style>
+</head>
+<body>
+
+<div id="status">FALKES: ACTIVE (SUMIT)</div>
+<canvas id="holo"></canvas>
+
+<div class="ui-panel">
+  <div class="colors" id="colorPalette"></div>
+  <div class="controls">
+    <button id="powerBtn" class="active" onclick="togglePower()">SYSTEM: ON</button>
+    <input type="text" id="userName" value="Sumit" placeholder="আপনার নাম/সম্বোধন" onchange="updateName()">
+    <input type="file" id="audioUpload" accept="audio/*" style="display:none" onchange="loadCustomAudio(event)">
+    <button onclick="document.getElementById('audioUpload').click()">+ নিজস্ব Audio</button>
+  </div>
+</div>
+
+<script>
+const colors20 = [
+  "#FFFFFF", "#FFD700", "#FF0000", "#0088FF", "#C0C0C0",
+  "#00FF88", "#FF00FF", "#FF6600", "#00FFFF", "#9D00FF",
+  "#FFFF00", "#FF1493", "#32CD32", "#1E90FF", "#FF4500",
+  "#E6E6FA", "#00FA9A", "#DC143C", "#40E0D0", "#FFA500"
+];
+
+let activeColor = "#FFD700";
+let isPowerOn = true;
+let customSound = null;
+
+const palette = document.getElementById("colorPalette");
+colors20.forEach(c => {
+  const dot = document.createElement("div");
+  dot.className = "color-dot";
+  dot.style.backgroundColor = c;
+  dot.style.color = c;
+  dot.onclick = () => { activeColor = c; };
+  palette.appendChild(dot);
+});
+
+function togglePower() {
+  isPowerOn = !isPowerOn;
+  const btn = document.getElementById("powerBtn");
+  btn.innerText = isPowerOn ? "SYSTEM: ON" : "SYSTEM: OFF";
+  btn.className = isPowerOn ? "active" : "";
+  if (window.AndroidBridge) window.AndroidBridge.setListening(isPowerOn);
+}
+
+function updateName() {
+  const name = document.getElementById("userName").value || "Sumit";
+  document.getElementById("status").innerText = `FALKES: ACTIVE (${name.toUpperCase()})`;
+  if (window.AndroidBridge) window.AndroidBridge.setUserName(name);
+}
+
+function loadCustomAudio(e) {
+  const file = e.target.files[0];
+  if (file) {
+    customSound = new Audio(URL.createObjectURL(file));
+    customSound.play();
+  }
+}
+
+const canvas = document.getElementById("holo");
+const ctx = canvas.getContext("2d");
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+let angle = 0;
+
+function drawHologram() {
+  ctx.fillStyle = "rgba(0, 0, 0, 0.2)";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  if (isPowerOn) {
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2.4;
+    ctx.strokeStyle = activeColor;
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = activeColor;
+
+    for (let i = 1; i <= 4; i++) {
+      ctx.beginPath();
+      ctx.lineWidth = 3; // গাঢ় লাইন
+      ctx.arc(cx, cy, i * 32, angle * i * 0.4, angle * i * 0.4 + Math.PI * 1.4);
+      ctx.stroke();
+    }
+
+    for (let j = 0; j < 12; j++) {
+      const a = angle + (j * Math.PI / 6);
+      ctx.beginPath();
+      ctx.lineWidth = 2;
+      ctx.moveTo(cx + Math.cos(a) * 20, cy + Math.sin(a) * 20);
+      ctx.lineTo(cx + Math.cos(a) * 145, cy + Math.sin(a) * 145);
+      ctx.stroke();
+    }
+    angle += 0.02;
+  }
+  requestAnimationFrame(drawHologram);
+}
+drawHologram();
+</script>
+</body>
+</html>
